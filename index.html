@@ -168,7 +168,7 @@ body.staff-signed-in .add-cadet-btn{display:inline-flex}
 <p><strong>NATIONAL CADET CORPS</strong></p>
 <h2>Welcome to the NCC Cadet Directory</h2>
 <p>DUHSS THOOTHA NCC unit directory. Use this website to browse the year-wise cadet list, search cadet records, and view institution and ANO information.</p>
-<p style="margin:0 auto;color:var(--green);font-weight:700">Choose your academic year and open the section from the navigation above.</p>
+<p style="margin:0 auto;color:var(--green);font-weight:700">Choose an academic year, then select First Year or Second Year. Inside each group, choose SD or SW.</p>
 <div class="action-row" style="margin-top:16px"><button class="primary" type="button" onclick="showPage('firstYear')">First Year Cadets</button><button class="primary" type="button" onclick="showPage('secondYear')">Second Year Cadets</button></div>
 </div>
 <div class="stats">
@@ -188,7 +188,7 @@ body.staff-signed-in .add-cadet-btn{display:inline-flex}
 </section>
 <section class="page" id="firstYear">
 <div class="panel">
-<h2 class="section-title">First Year Cadets</h2>
+<h2 class="section-title" id="firstYearHeading">First Year Cadets · 2026–27</h2>
 <p class="muted">Select SD or SW to view the cadet profiles. SD includes serial numbers 01–33; SW includes 34–65.</p>
 <div id="firstYearContainer">
 <div class="division-picker" id="firstDivisionPicker">
@@ -216,7 +216,7 @@ body.staff-signed-in .add-cadet-btn{display:inline-flex}
 </section>
 <section class="page" id="secondYear">
 <div class="panel">
-<h2 class="section-title">Second Year Cadets</h2>
+<h2 class="section-title" id="secondYearHeading">Second Year Cadets · 2026–27</h2>
 <p class="muted">Second Year cadets are organised into SD (01–23) and SW (24–39). Search by name, cadet number, rank, class, or division.</p>
 </div>
 <div class="division-picker" id="secondDivisionPicker"><button class="division-btn" onclick="showDivision('second','SD')" type="button">SD</button><button class="division-btn" onclick="showDivision('second','SW')" type="button">SW</button></div><div class="division-panel" id="secondSDPanel"><button class="division-back" onclick="backToDivisions('second')" type="button">← Back to SD / SW</button><div class="toolbar">
@@ -340,6 +340,7 @@ body.staff-signed-in .add-cadet-btn{display:inline-flex}
   <div class="cadet-editor-head"><h2 id="cadetEditorTitle">Cadet Details</h2><button type="button" class="secondary" onclick="closeCadetEditor()">✕ Close</button></div>
   <div class="cadet-editor-note">Date of birth, parent names, blood group and attendance appear on public cadet cards. Phone numbers are visible only to signed-in Admin / ANO staff.</div>
   <form id="cadetEditorForm">
+   <input type="hidden" id="editAcademicYear" value="2026-27">
    <div class="cadet-editor-form">
     <div><label for="editYear">Academic Year Group</label><select id="editYear" required><option value="first">First Year</option><option value="second">Second Year</option></select></div>
     <div><label for="editDivision">Division</label><select id="editDivision" required><option>SD</option><option>SW</option></select></div>
@@ -613,8 +614,9 @@ function renderCadetCards(containerId, countId, records, searchInputId) {
   // Phone number is shown only to authenticated staff (Admin / ANO).
   const privateDetails = signedInStaffRole ? [["Phone Number", c.phone]].filter(([,v]) => v) : [];
   const group = c.year || (firstYear.includes(c) ? "first" : "second");
-  const key = cadetKey(group, c.division, c.no);
-  const feeKey = makeFeeKey("2026-27", group, c.division, c.no);
+  const academicYear = c.academicYear || "2026-27";
+  const key = storageCadetKey(academicYear, group, c.division, c.no);
+  const feeKey = makeFeeKey(academicYear, group, c.division, c.no);
   const paidBadge = feeStatusMap[feeKey] ? '<span class="fee-paid">✓ PAID</span>' : '';
   const controls = signedInStaffRole ? `<div style="display:flex;gap:8px;padding:0 14px 14px"><button type="button" data-edit-key="${escapeHTML(key)}">Edit</button>${signedInStaffRole === "admin" ? `<button class="secondary" type="button" data-delete-key="${escapeHTML(key)}">Remove</button>` : ""}</div>` : "";
   const privateHtml = privateDetails.length ? `<div class="cadet-private"><b>Staff-only details</b>${privateDetails.map(([label,value])=>`<div class="detail"><b>${escapeHTML(label)}</b><span>${escapeHTML(value)}</span></div>`).join("")}</div>` : "";
@@ -625,12 +627,12 @@ function renderCadetCards(containerId, countId, records, searchInputId) {
 }
 
 function displayFirstCadets(division){
- const records = getVisibleCadets("first", division);
+ const records = getVisibleCadets("first", division, selectedAcademicYear);
  renderCadetCards("firstCadetContainer" + division, "firstCadetCount" + division, records, "firstSearchInput" + division);
 }
 
 function displayCadets(division){
- const records = getVisibleCadets("second", division);
+ const records = getVisibleCadets("second", division, selectedAcademicYear);
  renderCadetCards("cadetContainer" + division, "cadetCount" + division, records, "searchInput" + division);
 }
 
@@ -649,30 +651,41 @@ function backToDivisions(year){
  document.getElementById(prefix + 'DivisionPicker').style.display = 'grid';
 }
 
-// Cadet editor: existing static records remain intact. Supabase stores only changes/additions.
+// Cadet records are isolated by academic year. Legacy records without a year belong to 2026–27.
 let cadetChanges = [];
 function cadetKey(year, division, no){ const serial=String(no ?? "").trim(); return `${year}-${division}-${/^\d+$/.test(serial) ? serial.padStart(2,"0") : serial}`; }
-function getBaseCadets(year){
- if(year === "first") return firstYear.map(c => ({...c, year:"first"}));
- return secondYear.map((c,index) => ({...c, division:index < 23 ? "SD":"SW", year:"second"}));
+function storageCadetKey(academicYear, year, division, no){
+ const base=cadetKey(year,division,no);
+ return academicYear === "2026-27" ? base : `${academicYear}|${base}`;
 }
-function getVisibleCadets(year, division){
- const base = getBaseCadets(year).filter(c => c.division === division);
+function parseStorageCadetKey(key){
+ const value=String(key||"");
+ const parts=value.includes("|") ? value.split("|") : ["2026-27",value];
+ const [academicYear,base]=parts;
+ const bits=base.split("-");
+ return {academicYear,year:bits[0],division:bits[1],no:bits.slice(2).join("-")};
+}
+function getBaseCadets(year, academicYear=selectedAcademicYear){
+ if(academicYear !== "2026-27") return [];
+ if(year === "first") return firstYear.map(c => ({...c, year:"first", academicYear}));
+ return secondYear.map((c,index) => ({...c, division:index < 23 ? "SD":"SW", year:"second", academicYear}));
+}
+function getVisibleCadets(year, division, academicYear=selectedAcademicYear){
+ const base = getBaseCadets(year,academicYear).filter(c => c.division === division);
  const map = new Map(base.map(c => [cadetKey(year,division,c.no), c]));
  cadetChanges.forEach(change => {
   const r = change.record || {};
-  if(r.year !== year || r.division !== division) return;
+  const recordYear=r.academicYear || "2026-27";
+  if(recordYear !== academicYear || r.year !== year || r.division !== division) return;
   const key = cadetKey(year,division,r.no);
-  if(change.action === "delete") map.delete(key); else map.set(key, {...r, year});
+  if(change.action === "delete") map.delete(key); else map.set(key, {...r, year, academicYear});
  });
  return [...map.values()];
 }
 async function loadPublicCadetChanges(){
  const {data,error}=await nccSupabase.from("cadet_public_changes").select("cadet_key,action,record");
  if(error){console.error("Could not load public cadet updates",error);return;}
- const publicRows=data||[];
- // Public rows contain only directory-safe fields; private fields stay in cadet_changes.
- cadetChanges=publicRows;
+ cadetChanges=(data||[]).map(row=>({...row,record:{...(row.record||{}),academicYear:row.record?.academicYear || "2026-27"}}));
  ["SD","SW"].forEach(d=>{displayFirstCadets(d);displayCadets(d);});
 }
 async function loadCadetChanges(){
@@ -681,7 +694,7 @@ async function loadCadetChanges(){
   console.error("Could not load saved cadet changes",error);
   throw new Error("Could not load saved cadet records: "+error.message+". Check the Supabase SQL setup and table permissions.");
  }
- cadetChanges = data || [];
+ cadetChanges = (data || []).map(row=>({...row,record:{...(row.record||{}),academicYear:row.record?.academicYear || "2026-27"}}));
  ["SD","SW"].forEach(d => { displayFirstCadets(d); displayCadets(d); });
 }
 function refreshCadetViews(){ ["SD","SW"].forEach(d => { displayFirstCadets(d); displayCadets(d); }); }
@@ -689,14 +702,14 @@ function refreshCadetViews(){ ["SD","SW"].forEach(d => { displayFirstCadets(d); 
 let editingCadetOldKey = null;
 let editingCadetRecord = null;
 
-function nextSerialNumber(year){
- const all=[...getVisibleCadets(year,"SD"),...getVisibleCadets(year,"SW")];
+function nextSerialNumber(year, academicYear=selectedAcademicYear){
+ const all=[...getVisibleCadets(year,"SD",academicYear),...getVisibleCadets(year,"SW",academicYear)];
  const max=all.reduce((n,c)=>Math.max(n,Number.parseInt(c.no,10)||0),0);
  return String(max+1).padStart(2,"0");
 }
 function addCadetFor(year,division){
  if(!signedInStaffRole){alert("Please sign in first.");return;}
- openCadetForm(null,null,{year,division,no:nextSerialNumber(year)});
+ openCadetForm(null,null,{year,division,academicYear:selectedAcademicYear,no:nextSerialNumber(year,selectedAcademicYear)});
 }
 function openCadetForm(existing=null, oldKey=null, defaults={}){
  if(!signedInStaffRole){alert("Please sign in first.");return;}
@@ -704,6 +717,7 @@ function openCadetForm(existing=null, oldKey=null, defaults={}){
  editingCadetRecord=existing;
  const form=document.getElementById("cadetEditorForm");
  form.reset();
+ document.getElementById("editAcademicYear").value=existing?.academicYear || defaults.academicYear || selectedAcademicYear;
  const values={
   editYear:existing?.year || defaults.year || "first", editDivision:existing?.division || defaults.division || "SD",
   editNo:existing?.no || defaults.no || "", editName:existing?.name || "",
@@ -731,6 +745,7 @@ function chooseCadetPhoto(){
 }
 function readCadetForm(){
  return {
+  academicYear:document.getElementById("editAcademicYear").value || selectedAcademicYear,
   year:document.getElementById("editYear").value,
   division:document.getElementById("editDivision").value,
   no:document.getElementById("editNo").value.trim().padStart(2,"0"),
@@ -748,7 +763,7 @@ function readCadetForm(){
  };
 }
 async function saveCadet(record, oldKey){
- const key=cadetKey(record.year,record.division,record.no);
+ const key=storageCadetKey(record.academicYear,record.year,record.division,record.no);
  const status=document.getElementById("cadetEditorStatus");
  const saveButton=document.getElementById("cadetSaveButton");
  saveButton.disabled=true; status.textContent="Saving to database…";
@@ -757,25 +772,26 @@ async function saveCadet(record, oldKey){
    cadet_key:key, action:"upsert", record, updated_at:new Date().toISOString()
   },{onConflict:"cadet_key"});
   if(error) throw error;
-  const publicRecord={year:record.year,division:record.division,no:record.no,name:record.name,cadetNo:record.cadetNo,rank:record.rank,className:record.className,image:record.image,dateOfBirth:record.dateOfBirth,fatherName:record.fatherName,motherName:record.motherName,bloodGroup:record.bloodGroup,attendance:record.attendance};
+  const publicRecord={academicYear:record.academicYear,year:record.year,division:record.division,no:record.no,name:record.name,cadetNo:record.cadetNo,rank:record.rank,className:record.className,image:record.image,dateOfBirth:record.dateOfBirth,fatherName:record.fatherName,motherName:record.motherName,bloodGroup:record.bloodGroup,attendance:record.attendance};
   const {error:publicError}=await nccSupabase.from("cadet_public_changes").upsert({
    cadet_key:key,action:"upsert",record:publicRecord,updated_at:new Date().toISOString()
   },{onConflict:"cadet_key"});
   if(publicError) throw new Error("Private record saved, but public directory update failed: "+publicError.message);
   if(oldKey && oldKey!==key){
    const oldRecord=editingCadetRecord || {};
-   const oldParts=oldKey.split("-");
-   const oldYear=oldRecord.year || oldParts[0];
-   const oldDivision=oldRecord.division || oldParts[1];
-   const oldNo=oldRecord.no || oldParts.slice(2).join("-");
+   const oldParts=parseStorageCadetKey(oldKey);
+   const oldAcademicYear=oldRecord.academicYear || oldParts.academicYear;
+   const oldYear=oldRecord.year || oldParts.year;
+   const oldDivision=oldRecord.division || oldParts.division;
+   const oldNo=oldRecord.no || oldParts.no;
    const {error:delErr}=await nccSupabase.from("cadet_changes").upsert({
     cadet_key:oldKey, action:"delete",
-    record:{year:oldYear,division:oldDivision,no:oldNo},
+    record:{academicYear:oldAcademicYear,year:oldYear,division:oldDivision,no:oldNo},
     updated_at:new Date().toISOString()
    },{onConflict:"cadet_key"});
    if(delErr) throw delErr;
    const {error:publicDeleteError}=await nccSupabase.from("cadet_public_changes").upsert({
-    cadet_key:oldKey,action:"delete",record:{year:oldYear,division:oldDivision,no:oldNo},updated_at:new Date().toISOString()
+    cadet_key:oldKey,action:"delete",record:{academicYear:oldAcademicYear,year:oldYear,division:oldDivision,no:oldNo},updated_at:new Date().toISOString()
    },{onConflict:"cadet_key"});
    if(publicDeleteError) throw publicDeleteError;
   }
@@ -814,18 +830,18 @@ async function openCadetEditor(){
 }
 async function editCadet(key){
  if(!signedInStaffRole)return;
- const [year,division,...noParts]=key.split("-"); const no=noParts.join("-");
- const existing=getVisibleCadets(year,division).find(c=>String(c.no)===no);
+ const parsed=parseStorageCadetKey(key); const {year,division,no,academicYear}=parsed;
+ const existing=getVisibleCadets(year,division,academicYear).find(c=>String(c.no)===no);
  if(!existing)return;
  openCadetForm(existing,key);
 }
 async function removeCadet(key){
  if(signedInStaffRole!=="admin")return;
  if(!confirm("Remove this cadet from the public directory? This will not delete the original photo file."))return;
- const [year,division,...parts]=key.split("-"); const no=parts.join("-");
- const {error}=await nccSupabase.from("cadet_changes").upsert({cadet_key:key,action:"delete",record:{year,division,no},updated_at:new Date().toISOString()},{onConflict:"cadet_key"});
+ const parsed=parseStorageCadetKey(key); const {year,division,no,academicYear}=parsed;
+ const {error}=await nccSupabase.from("cadet_changes").upsert({cadet_key:key,action:"delete",record:{academicYear,year,division,no},updated_at:new Date().toISOString()},{onConflict:"cadet_key"});
  if(error){alert("Could not remove cadet: "+error.message);return;}
- const {error:publicError}=await nccSupabase.from("cadet_public_changes").upsert({cadet_key:key,action:"delete",record:{year,division,no},updated_at:new Date().toISOString()},{onConflict:"cadet_key"});
+ const {error:publicError}=await nccSupabase.from("cadet_public_changes").upsert({cadet_key:key,action:"delete",record:{academicYear,year,division,no},updated_at:new Date().toISOString()},{onConflict:"cadet_key"});
  if(publicError){alert("Private record removed, but public directory update failed: "+publicError.message);return;}
  await loadCadetChanges();
 }
@@ -849,12 +865,11 @@ async function openFeeManager(){
 }
 function closeFeeManager(){document.getElementById("feeModal").classList.remove("open");}
 function getCadetsForAcademicYear(academicYear){
- if(academicYear!=="2026-27") return [];
  return [
-  ...getVisibleCadets("first","SD").map(c=>({...c,year:"first"})),
-  ...getVisibleCadets("first","SW").map(c=>({...c,year:"first"})),
-  ...getVisibleCadets("second","SD").map(c=>({...c,year:"second"})),
-  ...getVisibleCadets("second","SW").map(c=>({...c,year:"second"}))
+  ...getVisibleCadets("first","SD",academicYear).map(c=>({...c,year:"first",academicYear})),
+  ...getVisibleCadets("first","SW",academicYear).map(c=>({...c,year:"first",academicYear})),
+  ...getVisibleCadets("second","SD",academicYear).map(c=>({...c,year:"second",academicYear})),
+  ...getVisibleCadets("second","SW",academicYear).map(c=>({...c,year:"second",academicYear}))
  ];
 }
 function renderFeeList(){
@@ -899,14 +914,10 @@ function sendAdminMessage(method){
 }
 
 function downloadCadetExcel(academicYear, yearGroup){
- if(academicYear !== "2026-27"){
-  alert("No cadet records are available for academic year " + academicYear + " yet.");
-  return;
- }
  const yearKey = yearGroup === "first" ? "first" : "second";
  const rows = [
-  ...getVisibleCadets(yearKey,"SD"),
-  ...getVisibleCadets(yearKey,"SW")
+  ...getVisibleCadets(yearKey,"SD",academicYear),
+  ...getVisibleCadets(yearKey,"SW",academicYear)
  ].sort((a,b)=>{
   const da=a.division===b.division?0:(a.division==="SD"?-1:1);
   return da || (Number.parseInt(a.no,10)||0)-(Number.parseInt(b.no,10)||0);
@@ -944,15 +955,17 @@ function selectYear(year){
  document.getElementById("yearToggle").setAttribute("aria-expanded", "false");
  document.querySelectorAll(".year-menu button").forEach(btn => btn.classList.toggle("selected", btn.dataset.year === year));
  document.getElementById("yearStatus").textContent = "Selected Academic Year: " + year.replace("-", "–");
- if(year === "2025-26") showPage("previousYear");
- else if(year === "2027-28") showPage("upcomingYear");
- else showPage("home");
+ document.getElementById("firstYearHeading").textContent = "First Year Cadets · " + year.replace("-", "–");
+ document.getElementById("secondYearHeading").textContent = "Second Year Cadets · " + year.replace("-", "–");
+ showPage("home");
+ refreshCadetViews();
 }
 
 function showPage(pageId, button){
- if((pageId === "firstYear" || pageId === "secondYear") && selectedAcademicYear !== "2026-27"){
-  alert("First Year and Second Year details are available under academic year 2026–27.");
-  return;
+ if(pageId === "firstYear" || pageId === "secondYear"){
+  const prefix=pageId === "firstYear" ? "first" : "second";
+  document.querySelectorAll("#"+prefix+"Year .division-panel").forEach(panel=>panel.classList.remove("active"));
+  document.getElementById(prefix+"DivisionPicker").style.display="grid";
  }
  document.querySelectorAll(".page").forEach(page => page.classList.toggle("active", page.id === pageId));
  document.querySelectorAll("nav button[data-page]").forEach(btn => btn.classList.toggle("active", btn.dataset.page === pageId));
@@ -975,4 +988,4 @@ const sInSW = document.getElementById("searchInputSW");
 if(sInSW) sInSW.addEventListener("input", () => displayCadets("SW"));
 </script>
 </body>
-</html>
+</html>niha;

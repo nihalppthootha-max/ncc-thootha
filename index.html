@@ -14,6 +14,7 @@ header h1{margin:0 0 8px;font-size:clamp(1.35rem,4vw,2rem);letter-spacing:.5px}
 header p{margin:0;color:#e5f1e8;font-size:.96rem}
 nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;padding:12px 14px;background:#fff;box-shadow:0 4px 14px #102b2414;position:sticky;top:0;z-index:10;border-bottom:1px solid var(--line)}
 nav button,nav select{height:40px;border:1px solid #d6e3d8;border-radius:11px;padding:0 15px;background:#f4f8f4;color:var(--navy);font-weight:700;font-size:.91rem;cursor:pointer;outline:none}
+.directory-nav-btn{background:#f4f8f4}
 nav button.active,nav button:hover,nav select:focus{background:var(--green);border-color:var(--green);color:white}
 nav .year-picker{position:relative;display:inline-flex;align-items:center}
 .year-menu{display:none;position:absolute;top:calc(100% + 8px);left:0;min-width:170px;background:#fff;padding:8px;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px #102b2425;z-index:20}
@@ -109,6 +110,8 @@ footer{text-align:center;color:var(--muted);padding:22px 12px;font-size:.9rem;bo
 .cadet-editor-status{min-height:20px;margin-top:10px;font-size:.9rem;color:var(--green)}
 @media(max-width:560px){.cadet-editor-form{grid-template-columns:1fr}.cadet-editor-form .wide{grid-column:auto}.cadet-editor-dialog{padding:15px}}
 
+.download-panel{border:1px solid #dce7de;background:#fbfdfb}
+.download-panel h3{margin:0 0 8px;color:var(--navy)}
 /* Staff add controls and fee status */
 .section-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .add-cadet-btn{display:none;border:0;border-radius:9px;padding:10px 14px;background:#176b45;color:#fff;font-weight:700;cursor:pointer}
@@ -148,11 +151,8 @@ body.staff-signed-in .add-cadet-btn{display:inline-flex}
 <button data-year="2027-28" onclick="selectYear('2027-28')" type="button">2027–28</button>
 </div>
 </div>
-<select aria-label="Cadet directory" id="directoryMenu" onchange="if(this.value){showPage(this.value);this.value=''}">
-<option value="">Cadet Directory ▾</option>
-<option value="firstYear">First Year</option>
-<option value="secondYear">Second Year</option>
-</select>
+<button type="button" class="directory-nav-btn" onclick="showPage('firstYear')">First Year</button>
+<button type="button" class="directory-nav-btn" onclick="showPage('secondYear')">Second Year</button>
 <select aria-label="More information" id="infoMenu" onchange="if(this.value){showPage(this.value);this.value=''}">
 <option value="">More Information ▾</option>
 <option value="ano">ANO Details</option>
@@ -169,11 +169,17 @@ body.staff-signed-in .add-cadet-btn{display:inline-flex}
 <h2>Welcome to the NCC Cadet Directory</h2>
 <p>DUHSS THOOTHA NCC unit directory. Use this website to browse the year-wise cadet list, search cadet records, and view institution and ANO information.</p>
 <p style="margin:0 auto;color:var(--green);font-weight:700">Choose your academic year and open the section from the navigation above.</p>
+<div class="action-row" style="margin-top:16px"><button class="primary" type="button" onclick="showPage('firstYear')">First Year Cadets</button><button class="primary" type="button" onclick="showPage('secondYear')">Second Year Cadets</button></div>
 </div>
 <div class="stats">
 <div class="stat"><strong>39</strong>Second Year records</div>
 <div class="stat"><strong>65</strong>First Year records</div>
 <div class="stat"><strong>28 K BN</strong>NCC Battalion</div>
+</div>
+<div class="panel download-panel" style="margin-top:18px">
+<h2 class="section-title">Download Cadet Information</h2>
+<p class="muted">Choose the year group to download its public cadet details as an Excel file.</p>
+<div class="action-row"><button class="primary" type="button" onclick="downloadCadetExcel(selectedAcademicYear,'first')">Download First Year (.xls)</button><button class="primary" type="button" onclick="downloadCadetExcel(selectedAcademicYear,'second')">Download Second Year (.xls)</button></div>
 </div>
 <div class="panel" style="margin-top:18px">
 <h2 class="section-title">Directory guide</h2>
@@ -223,6 +229,7 @@ body.staff-signed-in .add-cadet-btn{display:inline-flex}
 <section class="page" id="previousYear">
 <div class="panel">
 <h2 class="section-title">Academic Year 2025–26</h2>
+<div class="panel download-panel"><h3>Download Cadet Information</h3><p class="muted">Choose First Year or Second Year to download public cadet details as an Excel file, if records are available.</p><div class="action-row"><button class="primary" type="button" onclick="downloadCadetExcel('2025-26','first')">First Year (.xls)</button><button class="primary" type="button" onclick="downloadCadetExcel('2025-26','second')">Second Year (.xls)</button></div></div>
 <div class="empty-state">
 <div class="icon">📁</div>
 <h3>Previous Year Archive</h3>
@@ -233,6 +240,7 @@ body.staff-signed-in .add-cadet-btn{display:inline-flex}
 <section class="page" id="upcomingYear">
 <div class="panel">
 <h2 class="section-title">Academic Year 2027–28</h2>
+<div class="panel download-panel"><h3>Download Cadet Information</h3><p class="muted">Choose First Year or Second Year to download public cadet details as an Excel file, once records are available.</p><div class="action-row"><button class="primary" type="button" onclick="downloadCadetExcel('2027-28','first')">First Year (.xls)</button><button class="primary" type="button" onclick="downloadCadetExcel('2027-28','second')">Second Year (.xls)</button></div></div>
 <div class="empty-state">
 <div class="icon">📅</div>
 <h3>Upcoming Academic Year</h3>
@@ -580,7 +588,12 @@ function renderCadetCards(containerId, countId, records, searchInputId) {
  if(countEl) countEl.textContent = filtered.length + " of " + records.length + " cadets";
 
  if(!filtered.length){
-  container.innerHTML = '<div class="empty-state"><h3>No cadets found</h3><p>Try another search term.</p></div>';
+  if(records.length===0){
+   const staffAdd = signedInStaffRole ? `<button class="add-cadet-btn" style="display:inline-flex" type="button" onclick="addCadetFor('${containerId.startsWith('first')?'first':'second'}','${containerId.endsWith('SD')?'SD':'SW'}')">＋ Add Cadet</button>` : '';
+   container.innerHTML = `<div class="empty-state"><h3>${signedInStaffRole?'No cadets added yet':'Not added'}</h3><p>${signedInStaffRole?'Use Add Cadet to add the first cadet to this section.':'Cadet information has not been added yet.'}</p>${staffAdd}</div>`;
+  }else{
+   container.innerHTML = '<div class="empty-state"><h3>No cadets found</h3><p>Try another search term.</p></div>';
+  }
   return;
  }
 
@@ -885,6 +898,38 @@ function sendAdminMessage(method){
  }
 }
 
+function downloadCadetExcel(academicYear, yearGroup){
+ if(academicYear !== "2026-27"){
+  alert("No cadet records are available for academic year " + academicYear + " yet.");
+  return;
+ }
+ const yearKey = yearGroup === "first" ? "first" : "second";
+ const rows = [
+  ...getVisibleCadets(yearKey,"SD"),
+  ...getVisibleCadets(yearKey,"SW")
+ ].sort((a,b)=>{
+  const da=a.division===b.division?0:(a.division==="SD"?-1:1);
+  return da || (Number.parseInt(a.no,10)||0)-(Number.parseInt(b.no,10)||0);
+ });
+ if(!rows.length){alert("No cadet records are available for this year group.");return;}
+ // Public download intentionally excludes private phone numbers and staff-only data.
+ const columns=[
+  ["Serial No.","no"],["Name","name"],["Division","division"],
+  ["Cadet Number","cadetNo"],["Rank","rank"],["Class Name","className"],
+  ["Date of Birth","dateOfBirth"],["Father's Name","fatherName"],
+  ["Mother's Name","motherName"],["Blood Group","bloodGroup"],["Attendance","attendance"]
+ ];
+ const esc=value=>String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+ const table=`<table border="1"><thead><tr>${columns.map(c=>`<th>${esc(c[0])}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${columns.map(c=>`<td>${esc(r[c[1]]||"")}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+ const workbook=`<html><head><meta charset="UTF-8"></head><body><h2>DUHSS THOOTHA NCC Cadet Directory - ${academicYear} - ${yearGroup==="first"?"First Year":"Second Year"}</h2>${table}</body></html>`;
+ const blob=new Blob(["\ufeff",workbook],{type:"application/vnd.ms-excel;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;
+ link.download=`DUHSS_NCC_${academicYear.replace("-","_")}_${yearGroup==="first"?"First_Year":"Second_Year"}.xls`;
+ document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+}
+
 let selectedAcademicYear = "2026-27";
 function toggleYearMenu(){
  const menu = document.getElementById("yearMenu");
@@ -899,9 +944,6 @@ function selectYear(year){
  document.getElementById("yearToggle").setAttribute("aria-expanded", "false");
  document.querySelectorAll(".year-menu button").forEach(btn => btn.classList.toggle("selected", btn.dataset.year === year));
  document.getElementById("yearStatus").textContent = "Selected Academic Year: " + year.replace("-", "–");
- const directory = document.getElementById("directoryMenu");
- directory.disabled = year !== "2026-27";
- directory.style.opacity = year !== "2026-27" ? ".55" : "1";
  if(year === "2025-26") showPage("previousYear");
  else if(year === "2027-28") showPage("upcomingYear");
  else showPage("home");
@@ -914,7 +956,6 @@ function showPage(pageId, button){
  }
  document.querySelectorAll(".page").forEach(page => page.classList.toggle("active", page.id === pageId));
  document.querySelectorAll("nav button[data-page]").forEach(btn => btn.classList.toggle("active", btn.dataset.page === pageId));
- if(pageId !== "firstYear" && pageId !== "secondYear") document.getElementById("directoryMenu").value = "";
  if(pageId !== "ano" && pageId !== "about" && pageId !== "contact") document.getElementById("infoMenu").value = "";
  window.scrollTo({top: 0, behavior: "smooth"});
 }

@@ -109,6 +109,28 @@ footer{text-align:center;color:var(--muted);padding:22px 12px;font-size:.9rem;bo
 .cadet-editor-status{min-height:20px;margin-top:10px;font-size:.9rem;color:var(--green)}
 @media(max-width:560px){.cadet-editor-form{grid-template-columns:1fr}.cadet-editor-form .wide{grid-column:auto}.cadet-editor-dialog{padding:15px}}
 
+/* Staff add controls and fee status */
+.section-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.add-cadet-btn{display:none;border:0;border-radius:9px;padding:10px 14px;background:#176b45;color:#fff;font-weight:700;cursor:pointer}
+body.staff-signed-in .add-cadet-btn{display:inline-flex}
+.fee-paid{display:inline-flex;align-items:center;gap:4px;margin-left:7px;padding:3px 8px;border-radius:20px;background:#e4f5e9;color:#176b45;font-size:.76rem;font-weight:800;vertical-align:middle;white-space:nowrap}
+.fee-modal{display:none;position:fixed;inset:0;background:#071b16c7;z-index:1300;align-items:center;justify-content:center;padding:14px}
+.fee-modal.open{display:flex}
+.fee-dialog{width:min(100%,760px);max-height:92vh;overflow:auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 18px 60px #0005}
+.fee-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fee-head h2{margin:0;color:var(--navy)}
+.fee-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0}
+.fee-controls select{padding:10px 12px;border:1px solid #cbdccf;border-radius:9px;font:inherit;background:white}
+.fee-group{margin:16px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.fee-group h3{margin:0;padding:11px 14px;background:#edf6ee;color:var(--navy);font-size:1rem}
+.fee-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-top:1px solid #edf1ed}
+.fee-row label{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0}
+.fee-row input{width:19px;height:19px;accent-color:var(--green);flex:0 0 auto}
+.fee-row .fee-name{overflow-wrap:anywhere}
+.fee-row .fee-serial{color:var(--muted);font-size:.86rem;min-width:28px}
+.fee-status{min-height:22px;color:var(--green);font-size:.9rem;margin-top:10px}
+@media(max-width:520px){.fee-dialog{padding:15px}.fee-row{padding:10px}.section-tools{width:100%}}
+
 </style>
 </head>
 <body>
@@ -171,7 +193,7 @@ footer{text-align:center;color:var(--muted);padding:22px 12px;font-size:.9rem;bo
 <button class="division-back" onclick="backToDivisions('first')" type="button">← Back to SD / SW</button>
 <div class="toolbar">
 <input id="firstSearchInputSD" type="search" placeholder="Search by name, cadet number, rank, or class..." aria-label="Search First Year SD cadets">
-<span id="firstCadetCountSD">33 cadets</span>
+<div class="section-tools"><span id="firstCadetCountSD">33 cadets</span><button class="add-cadet-btn" type="button" onclick="addCadetFor('first','SD')">＋ Add Cadet</button></div>
 </div>
 <div class="cadet-grid" id="firstCadetContainerSD"></div>
 </div>
@@ -179,7 +201,7 @@ footer{text-align:center;color:var(--muted);padding:22px 12px;font-size:.9rem;bo
 <button class="division-back" onclick="backToDivisions('first')" type="button">← Back to SD / SW</button>
 <div class="toolbar">
 <input id="firstSearchInputSW" type="search" placeholder="Search by name, cadet number, rank, or class..." aria-label="Search First Year SW cadets">
-<span id="firstCadetCountSW">32 cadets</span>
+<div class="section-tools"><span id="firstCadetCountSW">32 cadets</span><button class="add-cadet-btn" type="button" onclick="addCadetFor('first','SW')">＋ Add Cadet</button></div>
 </div>
 <div class="cadet-grid" id="firstCadetContainerSW"></div>
 </div>
@@ -193,10 +215,10 @@ footer{text-align:center;color:var(--muted);padding:22px 12px;font-size:.9rem;bo
 </div>
 <div class="division-picker" id="secondDivisionPicker"><button class="division-btn" onclick="showDivision('second','SD')" type="button">SD</button><button class="division-btn" onclick="showDivision('second','SW')" type="button">SW</button></div><div class="division-panel" id="secondSDPanel"><button class="division-back" onclick="backToDivisions('second')" type="button">← Back to SD / SW</button><div class="toolbar">
 <input aria-label="Search Second Year SD cadets" id="searchInputSD" placeholder="Search by name, cadet number, rank, or class..." type="search"/>
-<span id="cadetCountSD">23 cadets</span>
+<div class="section-tools"><span id="cadetCountSD">23 cadets</span><button class="add-cadet-btn" type="button" onclick="addCadetFor('second','SD')">＋ Add Cadet</button></div>
 </div><div class="cadet-grid" id="cadetContainerSD"></div></div><div class="division-panel" id="secondSWPanel"><button class="division-back" onclick="backToDivisions('second')" type="button">← Back to SD / SW</button><div class="toolbar">
 <input aria-label="Search Second Year SW cadets" id="searchInputSW" placeholder="Search by name, cadet number, rank, or class..." type="search"/>
-<span id="cadetCountSW">16 cadets</span>
+<div class="section-tools"><span id="cadetCountSW">16 cadets</span><button class="add-cadet-btn" type="button" onclick="addCadetFor('second','SW')">＋ Add Cadet</button></div>
 </div><div class="cadet-grid" id="cadetContainerSW"></div></div></section>
 <section class="page" id="previousYear">
 <div class="panel">
@@ -336,6 +358,15 @@ footer{text-align:center;color:var(--muted);padding:22px 12px;font-size:.9rem;bo
  </div>
 </div>
 
+<div class="fee-modal" id="feeModal" role="dialog" aria-modal="true" aria-labelledby="feeTitle" onclick="if(event.target===this)closeFeeManager()">
+ <div class="fee-dialog">
+  <div class="fee-head"><h2 id="feeTitle">Cadet Fee Register</h2><button class="secondary" type="button" onclick="closeFeeManager()">✕ Close</button></div>
+  <p class="muted">Tick the checkbox after a cadet’s fee is received. The Paid mark will then appear on the public cadet profile.</p>
+  <div class="fee-controls"><label for="feeYearSelect"><b>Academic Year</b></label><select id="feeYearSelect" onchange="renderFeeList()"><option value="2026-27">2026–27</option><option value="2025-26">2025–26</option><option value="2027-28">2027–28</option></select><span id="feeSummary" class="muted"></span></div>
+  <div id="feeList"></div><div class="fee-status" id="feeStatus" aria-live="polite"></div>
+ </div>
+</div>
+
 <footer>DUHSS THOOTHA NCC Cadet Directory · 28 Kerala Battalion NCC, Ottapalam</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -399,13 +430,15 @@ async function submitStaffLogin(event){
   status.textContent='Signed in as '+signedInStaffRole.toUpperCase()+'.';
   document.getElementById('staffLoginHint').textContent='Login verified. You can now manage cadet records.';
   document.getElementById('staffLoginForm').style.display='none';
-  document.getElementById('staffRoleChoices').innerHTML='<button type="button" onclick="openCadetEditor()">Add New Cadet</button><button class="secondary" type="button" onclick="staffSignOut()">Sign out</button><button class="secondary" type="button" onclick="closeStaffLogin()">Close</button>';
+  document.getElementById('staffRoleChoices').innerHTML='<button type="button" onclick="openFeeManager()">Fee Management</button><button class="secondary" type="button" onclick="staffSignOut()">Sign out</button><button class="secondary" type="button" onclick="closeStaffLogin()">Close</button>';
+  document.body.classList.add('staff-signed-in');
   await loadCadetChanges();
+  await loadFeeStatuses();
  }catch(error){status.textContent=error.message || 'Login failed. Check your details and try again.';}
  finally{submit.disabled=false;}
 }
 async function staffSignOut(){
- await nccSupabase.auth.signOut(); signedInStaffRole=null; refreshCadetViews();
+ await nccSupabase.auth.signOut(); signedInStaffRole=null; document.body.classList.remove('staff-signed-in'); refreshCadetViews();
  document.getElementById('staffRoleChoices').innerHTML='<button type="button" onclick="chooseStaffRole(\'admin\')">Admin Login</button><button type="button" onclick="chooseStaffRole(\'ano\')">ANO Login</button><button class="secondary" type="button" onclick="closeStaffLogin()">Close</button>';
  backToStaffRoles();
 }
@@ -566,10 +599,13 @@ function renderCadetCards(containerId, countId, records, searchInputId) {
   ];
   // Phone number is shown only to authenticated staff (Admin / ANO).
   const privateDetails = signedInStaffRole ? [["Phone Number", c.phone]].filter(([,v]) => v) : [];
-  const key = cadetKey(c.year || (firstYear.includes(c) ? "2026-27-first" : "2026-27-second"), c.division, c.no);
+  const group = c.year || (firstYear.includes(c) ? "first" : "second");
+  const key = cadetKey(group, c.division, c.no);
+  const feeKey = makeFeeKey("2026-27", group, c.division, c.no);
+  const paidBadge = feeStatusMap[feeKey] ? '<span class="fee-paid">✓ PAID</span>' : '';
   const controls = signedInStaffRole ? `<div style="display:flex;gap:8px;padding:0 14px 14px"><button type="button" data-edit-key="${escapeHTML(key)}">Edit</button>${signedInStaffRole === "admin" ? `<button class="secondary" type="button" data-delete-key="${escapeHTML(key)}">Remove</button>` : ""}</div>` : "";
   const privateHtml = privateDetails.length ? `<div class="cadet-private"><b>Staff-only details</b>${privateDetails.map(([label,value])=>`<div class="detail"><b>${escapeHTML(label)}</b><span>${escapeHTML(value)}</span></div>`).join("")}</div>` : "";
-  return `<article class="cadet-card">${photo}<div class="cadet-header"><h3>${escapeHTML(c.no)} · ${escapeHTML(c.name)}</h3><div class="number">${escapeHTML(c.cadetNo || "Not added")}</div></div><div class="cadet-details">${details.map(([label,value])=>`<div class="detail"><b>${escapeHTML(label)}</b><span>${escapeHTML(value || "Not added")}</span></div>`).join("")}${privateHtml}</div>${controls}</article>`;
+  return `<article class="cadet-card">${photo}<div class="cadet-header"><h3>${escapeHTML(c.no)} · ${escapeHTML(c.name)}${paidBadge}</h3><div class="number">${escapeHTML(c.cadetNo || "Not added")}</div></div><div class="cadet-details">${details.map(([label,value])=>`<div class="detail"><b>${escapeHTML(label)}</b><span>${escapeHTML(value || "Not added")}</span></div>`).join("")}${privateHtml}</div>${controls}</article>`;
  }).join("");
  container.querySelectorAll("[data-edit-key]").forEach(btn => btn.addEventListener("click", () => editCadet(btn.dataset.editKey)));
  container.querySelectorAll("[data-delete-key]").forEach(btn => btn.addEventListener("click", () => removeCadet(btn.dataset.deleteKey)));
@@ -640,15 +676,24 @@ function refreshCadetViews(){ ["SD","SW"].forEach(d => { displayFirstCadets(d); 
 let editingCadetOldKey = null;
 let editingCadetRecord = null;
 
-function openCadetForm(existing=null, oldKey=null){
+function nextSerialNumber(year){
+ const all=[...getVisibleCadets(year,"SD"),...getVisibleCadets(year,"SW")];
+ const max=all.reduce((n,c)=>Math.max(n,Number.parseInt(c.no,10)||0),0);
+ return String(max+1).padStart(2,"0");
+}
+function addCadetFor(year,division){
+ if(!signedInStaffRole){alert("Please sign in first.");return;}
+ openCadetForm(null,null,{year,division,no:nextSerialNumber(year)});
+}
+function openCadetForm(existing=null, oldKey=null, defaults={}){
  if(!signedInStaffRole){alert("Please sign in first.");return;}
  editingCadetOldKey=oldKey;
  editingCadetRecord=existing;
  const form=document.getElementById("cadetEditorForm");
  form.reset();
  const values={
-  editYear:existing?.year || "first", editDivision:existing?.division || "SD",
-  editNo:existing?.no || "", editName:existing?.name || "",
+  editYear:existing?.year || defaults.year || "first", editDivision:existing?.division || defaults.division || "SD",
+  editNo:existing?.no || defaults.no || "", editName:existing?.name || "",
   editCadetNo:existing?.cadetNo || "", editRank:existing?.rank || "Cadet",
   editClassName:existing?.className || "", editDob:existing?.dateOfBirth || "",
   editFather:existing?.fatherName || "", editMother:existing?.motherName || "",
@@ -772,6 +817,57 @@ async function removeCadet(key){
  await loadCadetChanges();
 }
 
+// Fee register: public can read paid marks; only authenticated Admin / ANO can change them.
+let feeStatusRows=[];
+let feeStatusMap={};
+function makeFeeKey(academicYear,yearGroup,division,no){return `${academicYear}-${cadetKey(yearGroup,division,no)}`;}
+async function loadFeeStatuses(){
+ const {data,error}=await nccSupabase.from("cadet_fee_status").select("academic_year,cadet_key,is_paid");
+ if(error){console.error("Could not load fee status",error);return;}
+ feeStatusRows=data||[]; feeStatusMap={};
+ feeStatusRows.forEach(row=>{if(row.is_paid) feeStatusMap[`${row.academic_year}-${row.cadet_key}`]=true;});
+ refreshCadetViews();
+}
+async function openFeeManager(){
+ if(!signedInStaffRole){alert("Please sign in first.");return;}
+ document.getElementById("feeModal").classList.add("open");
+ document.getElementById("feeStatus").textContent="Loading fee records…";
+ await loadFeeStatuses(); renderFeeList();
+}
+function closeFeeManager(){document.getElementById("feeModal").classList.remove("open");}
+function getCadetsForAcademicYear(academicYear){
+ if(academicYear!=="2026-27") return [];
+ return [
+  ...getVisibleCadets("first","SD").map(c=>({...c,year:"first"})),
+  ...getVisibleCadets("first","SW").map(c=>({...c,year:"first"})),
+  ...getVisibleCadets("second","SD").map(c=>({...c,year:"second"})),
+  ...getVisibleCadets("second","SW").map(c=>({...c,year:"second"}))
+ ];
+}
+function renderFeeList(){
+ const year=document.getElementById("feeYearSelect").value, list=document.getElementById("feeList");
+ const records=getCadetsForAcademicYear(year);
+ const paidCount=records.filter(c=>feeStatusMap[makeFeeKey(year,c.year,c.division,c.no)]).length;
+ document.getElementById("feeSummary").textContent=records.length ? `${paidCount} / ${records.length} paid` : "No cadet records are loaded for this year yet.";
+ if(!records.length){list.innerHTML='<div class="empty-state"><h3>No cadet list available</h3><p class="muted">The current directory contains cadet records for 2026–27 only.</p></div>';return;}
+ const groups=[
+  {title:"First Year · SD",items:records.filter(c=>c.year==="first"&&c.division==="SD")},
+  {title:"First Year · SW",items:records.filter(c=>c.year==="first"&&c.division==="SW")},
+  {title:"Second Year · SD",items:records.filter(c=>c.year==="second"&&c.division==="SD")},
+  {title:"Second Year · SW",items:records.filter(c=>c.year==="second"&&c.division==="SW")}
+ ];
+ list.innerHTML=groups.filter(g=>g.items.length).map(g=>`<section class="fee-group"><h3>${escapeHTML(g.title)} · ${g.items.length} cadets</h3>${g.items.map(c=>{const key=makeFeeKey(year,c.year,c.division,c.no),paid=!!feeStatusMap[key];return `<div class="fee-row"><label><input type="checkbox" ${paid?'checked':''} onchange="setCadetPaid('${escapeHTML(year)}','${escapeHTML(c.year)}','${escapeHTML(c.division)}','${escapeHTML(c.no)}',this.checked)"><span class="fee-serial">${escapeHTML(c.no)}</span><span class="fee-name">${escapeHTML(c.name)}</span></label><span class="${paid?'fee-paid':''}">${paid?'✓ PAID':'Unpaid'}</span></div>`;}).join("")}</section>`).join("");
+ document.getElementById("feeStatus").textContent="Tick or untick a cadet to update the fee record.";
+}
+async function setCadetPaid(academicYear,yearGroup,division,no,isPaid){
+ if(!signedInStaffRole){alert("Please sign in first.");return;}
+ const key=cadetKey(yearGroup,division,no),status=document.getElementById("feeStatus"); status.textContent="Saving…";
+ const {error}=await nccSupabase.from("cadet_fee_status").upsert({academic_year:academicYear,cadet_key:key,is_paid:isPaid,updated_at:new Date().toISOString()},{onConflict:"academic_year,cadet_key"});
+ if(error){status.textContent="Could not save fee status: "+error.message;alert("Fee update failed: "+error.message);await loadFeeStatuses();renderFeeList();return;}
+ if(isPaid) feeStatusMap[`${academicYear}-${key}`]=true; else delete feeStatusMap[`${academicYear}-${key}`];
+ status.textContent="Fee status saved."; renderFeeList(); refreshCadetViews();
+}
+
 function sendAdminMessage(method){
  const name = document.getElementById("visitorName").value.trim();
  const message = document.getElementById("visitorMessage").value.trim();
@@ -823,8 +919,9 @@ function showPage(pageId, button){
  window.scrollTo({top: 0, behavior: "smooth"});
 }
 
-// Load public-safe saved changes whenever the site opens, including for visitors.
+// Load public-safe saved changes and public fee marks whenever the site opens.
 loadPublicCadetChanges();
+loadFeeStatuses();
 
 const fInSD = document.getElementById("firstSearchInputSD");
 if(fInSD) fInSD.addEventListener("input", () => displayFirstCadets("SD"));
